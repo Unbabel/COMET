@@ -30,6 +30,11 @@ optional arguments:
   --batch_size BATCH_SIZE
                         (type: int, default: 16)
   --gpus GPUS           (type: int, default: 1)
+  --precision {fp16,fp32}
+                        Numerical precision used for inference. fp16 (default) is the
+                        fastest, but segment-level scores can shift by a few tenths of
+                        a point across torch/CUDA versions. Use fp32 for reproducible
+                        scores. (type: str, default: fp16)
   --enable-context      Enables contextual extension of COMET. (default: False)
   --quiet               Sets all loggers to ERROR level. (default: False)
   --only_system         Prints only the final system score. (default: False)
@@ -61,9 +66,12 @@ from pytorch_lightning import seed_everything
 from sacrebleu.utils import get_reference_files, get_source_file
 
 from comet import download_model, load_from_checkpoint
-from comet.models.utils import split_sequence_into_sublists
-
-torch.set_float32_matmul_precision('high')
+from comet.models.utils import (
+    PRECISION_CHOICES,
+    PRECISION_HELP,
+    set_inference_precision,
+    split_sequence_into_sublists,
+)
 
 def score_command() -> None:
     parser = ArgumentParser(description="Command for scoring MT systems.")
@@ -73,6 +81,10 @@ def score_command() -> None:
     parser.add_argument("-d", "--sacrebleu_dataset", type=str)
     parser.add_argument("--batch_size", type=int, default=16)
     parser.add_argument("--gpus", type=int, default=1)
+    parser.add_argument(
+        "--precision", type=str, choices=PRECISION_CHOICES, default="fp16",
+        help=PRECISION_HELP,
+    )
     parser.add_argument(
         "--quiet", action="store_true", help="Sets all loggers to ERROR level."
     )
@@ -162,8 +174,8 @@ def score_command() -> None:
 
     model = load_from_checkpoint(model_path)
     model.eval()
-    model.half()
-    
+    set_inference_precision(model, cfg.precision)
+
     if cfg.enable_context:
         model.enable_context()
 

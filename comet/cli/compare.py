@@ -30,6 +30,11 @@ optional arguments:
   --batch_size BATCH_SIZE
                         (type: int, default: 8)
   --gpus GPUS           (type: int, default: 1)
+  --precision {fp16,fp32}
+                        Numerical precision used for inference. fp16 (default) is the
+                        fastest, but segment-level scores can shift by a few tenths of
+                        a point across torch/CUDA versions. Use fp32 for reproducible
+                        scores. (type: str, default: fp16)
   --quiet               Sets all loggers to ERROR level. (default: False)
   --only_system         Prints only the final system score. (default: False)
   --num_splits NUM_SPLITS
@@ -72,8 +77,11 @@ from scipy import stats
 from tabulate import tabulate
 
 from comet import download_model, load_from_checkpoint
-
-torch.set_float32_matmul_precision('high')
+from comet.models.utils import (
+    PRECISION_CHOICES,
+    PRECISION_HELP,
+    set_inference_precision,
+)
 
 Statistical_test_info = Dict[str, Union[Path_fr, Dict[str, float]]]
 
@@ -250,7 +258,7 @@ def score(cfg: Namespace, systems: List[Dict[str, List[str]]]) -> np.ndarray:
     """
     model = load_from_checkpoint(cfg.model_path)
     model.eval()
-    model.half()
+    set_inference_precision(model, cfg.precision)
 
     if not cfg.disable_cache:
         model.set_embedding_cache()
@@ -314,6 +322,10 @@ def get_cfg() -> Namespace:
     parser.add_argument("-d", "--sacrebleu_dataset", type=str)
     parser.add_argument("--batch_size", type=int, default=8)
     parser.add_argument("--gpus", type=int, default=1)
+    parser.add_argument(
+        "--precision", type=str, choices=PRECISION_CHOICES, default="fp16",
+        help=PRECISION_HELP,
+    )
     parser.add_argument(
         "--quiet", action="store_true", help="Sets all loggers to ERROR level."
     )
@@ -430,7 +442,7 @@ def compare_command() -> None:
 
     model = load_from_checkpoint(cfg.model_path)
     model.eval()
-    model.half()
+    set_inference_precision(model, cfg.precision)
 
     if model.requires_references() and (cfg.references is None):
         parser.error(
