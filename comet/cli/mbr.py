@@ -31,6 +31,12 @@ optional arguments:
                         (required, type: int)
   --batch_size BATCH_SIZE
                         (type: int, default: 16)
+  --precision {fp16,fp32}
+                        Numerical precision used for the MBR model. fp16 (default) is
+                        the fastest, but scores can shift slightly across torch/CUDA
+                        versions. Use fp32 for reproducible results. The --qe_model
+                        used for reranking always runs in fp32.
+                        (type: str, default: fp16)
   --rerank_top_k RERANK_TOP_K
                        Chooses the topK candidates according to --qe_model before
                        applying MBR. Disabled by default. (type: int, default: 0)
@@ -54,8 +60,11 @@ from jsonargparse.typing import Path_fr
 from tqdm import tqdm
 
 from comet.models import RegressionMetric, download_model, load_from_checkpoint
-
-torch.set_float32_matmul_precision('high')
+from comet.models.utils import (
+    PRECISION_CHOICES,
+    PRECISION_HELP,
+    set_inference_precision,
+)
 
 def build_embeddings(
     sources: List[str],
@@ -190,6 +199,10 @@ def mbr_command() -> None:
     parser.add_argument("--batch_size", type=int, default=32)
     parser.add_argument("--gpus", type=int, default=1)
     parser.add_argument(
+        "--precision", type=str, choices=PRECISION_CHOICES, default="fp16",
+        help=PRECISION_HELP,
+    )
+    parser.add_argument(
         "--rerank_top_k",
         type=int,
         default=0,
@@ -268,7 +281,7 @@ def mbr_command() -> None:
     model = load_from_checkpoint(model_path)
     model.eval()
     model.cuda()
-    model.half()
+    set_inference_precision(model, cfg.precision)
     
     if not isinstance(model, RegressionMetric):
         raise Exception(

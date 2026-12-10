@@ -19,6 +19,34 @@ import torch
 from torch.utils.data import Sampler
 from collections import OrderedDict
 
+PRECISION_CHOICES = ["fp16", "fp32"]
+PRECISION_HELP = (
+    "Numerical precision used for inference. fp16 (default) is the fastest, but "
+    "segment-level scores can shift by a few tenths of a point across torch/CUDA "
+    "versions. Use fp32 for reproducible scores."
+)
+
+
+def set_inference_precision(model: torch.nn.Module, precision: str) -> torch.nn.Module:
+    """Casts a model to the requested inference precision.
+
+    Args:
+        model (torch.nn.Module): COMET model (loaded in fp32).
+        precision (str): One of `fp16` or `fp32`.
+
+    Returns:
+        torch.nn.Module: the same model, cast in place.
+    """
+    if precision == "fp16":
+        model.half()
+    elif precision != "fp32":
+        raise ValueError(
+            f"Invalid precision '{precision}'. Choose one of {PRECISION_CHOICES}."
+        )
+
+    torch.set_float32_matmul_precision("highest" if precision == "fp32" else "high")
+    return model
+
 
 class ModelOutput(OrderedDict):
     """ This was copied from previous versions of HuggingFace Transformers. Latest
