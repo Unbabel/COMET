@@ -1,10 +1,20 @@
 # Publicly available data for Metrics:
 
+## Alternative data sources
+
+The historical COMET S3 archive links in the tables below may return HTTP 404. If they are unavailable, the following sources provide access to WMT human evaluation data and related corpora:
+
+- **Direct assessments (DA):** [WMT DA human evaluation on Hugging Face](https://huggingface.co/datasets/RicardoRei/wmt-da-human-evaluation) provides segment-level annotations collected from past WMT News Translation tasks, with fields for language pair, source, translation, reference, normalized score, raw score, and year. To select one year, use the `year` field (for example, `dataset.filter(lambda row: row["year"] == 2020)` after loading the `train` split with `datasets.load_dataset`). The dataset card also links to the original WMT results.
+- **DA relative ranks, MQM and DA+SQM:** the [WMT22 Metrics Shared Task training data index](https://www.statmt.org/wmt22/metrics/index.html#training-data) links to earlier editions and their original datasets. For evaluation data and correlation calculations, see [MT Metrics Eval](https://github.com/google-research/mt-metrics-eval). For the original MQM annotations, see [WMT MQM Human Evaluation](https://github.com/google/wmt-mqm-human-evaluation).
+- **MLQE-PE:** use the [original MLQE-PE corpus repository](https://github.com/sheffieldnlp/mlqe-pe), which includes the data and its documentation.
+
+These sources are alternatives, not verified mirrors of COMET's preprocessed archives. Their schemas, filtering, score normalization, and splits may differ. For reproducible results, record the source and preprocessing used and consult the relevant WMT paper. The WMT22 organizers also flagged problems with the 2021 DA scores and recommend relying on MQM for that edition.
+
 # Direct Assessments:
 
 Every year the WMT News Translation task organizers collect thousands of quality annotations in the form of _Direct Assessments_. Most COMET models use this data for training.
 
-In the table below you can find that data in an easy to use format:
+The table below records the historical COMET archives in a preprocessed format:
 
 | year | data | paper |
 |:---: | :--: | :---: |
@@ -17,14 +27,14 @@ In the table below you can find that data in an easy to use format:
 
 Another large source of DA annotations is the [MLQE-PE corpus](https://aclanthology.org/2022.lrec-1.530.pdf) that is typically used for quality estimation shared tasks [(Specia et al. 2020](https://aclanthology.org/2020.wmt-1.79.pdf)[, 2021](https://aclanthology.org/2021.wmt-1.71.pdf)[; Zerva et al. 2022)](https://aclanthology.org/2022.wmt-1.3.pdf).
 
-You can download MLQE-PE by using the following [🔗](https://unbabel-experimental-data-sets.s3.eu-west-1.amazonaws.com/comet/data/mlqe-pe.tar.gz).
+The historical COMET-preprocessed MLQE-PE archive was available at this [link](https://unbabel-experimental-data-sets.s3.eu-west-1.amazonaws.com/comet/data/mlqe-pe.tar.gz).
 
 ### DA Relative Ranks
 Before 2021 the WMT Metrics shared task used relative ranks to evaluate metrics. 
 
 Relative ranks can be created when we have at least two DA scores for translations of the same source input, by converting those DA scores into a relative ranking judgement, if the difference in DA scores allows conclusion that one translation is better than the other (usually atleast 25 points). 
 
-To make it easier to replicate results from previous Metrics shared tasks (2017-2020) you can find the preprocessed DA relative ranks in the table below:
+The table below records the historical preprocessed DA relative ranks for the 2017–2020 Metrics shared tasks:
 
 | year | relative ranks | paper |
 |:---: | :--: | :---: |
@@ -35,7 +45,7 @@ To make it easier to replicate results from previous Metrics shared tasks (2017-
 
 # Multidimensional Quality Metrics:
 
-Since 2021 the WMT Metrics task decided to perform they own expert-based evaluation based on _Multidimensional Quality Metrics (MQM)_ framework. In the table below you can find MQM annotations from previous years.
+Since 2021 the WMT Metrics task decided to perform they own expert-based evaluation based on _Multidimensional Quality Metrics (MQM)_ framework. The table below records the historical COMET MQM archives from previous years.
 
 | year | data | paper |
 |:---: | :--: | :---: |
